@@ -14,5 +14,13 @@
 - `io.github.kyant0:backdrop:1.0.6` & `io.github.kyant0:shapes:1.2.0`
 - `compileSdk = 36` / `targetSdk = 36` / `minSdk = 26`
 
+## 特别鸣谢
+感谢以下优秀开源项目与社区库的支持与启发：
+- **[Zhang-le-zun/cat-gif-studio](https://github.com/Zhang-le-zun/cat-gif-studio)**：创意灵感与项目参考。
+- **[Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)** (`io.github.kyant0:backdrop`)：提供基于 AGSL 的真实液态玻璃折射、模糊、色散与高光渲染能力。
+- **[Kyant0/Capsule](https://github.com/Kyant0/Capsule)** (`io.github.kyant0:shapes`)：提供连续曲率圆角（G2 连续圆角）形状支持。
+- **[AndroidX / Jetpack Compose & Material 3](https://github.com/androidx/androidx)**：提供现代 Android 声明式 UI、Material 3 组件与生命周期基础库。
+- **[Kotlin/kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines)**：提供高效的异步协程支持。
+
 ## 作者
 - **[mzqs233](https://github.com/mzqs233/)**
