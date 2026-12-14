@@ -25,6 +25,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -82,6 +85,10 @@ import com.chocho.studio.render.BubbleRenderer
 import com.chocho.studio.ui.glass.LiquidGlassChip
 import com.chocho.studio.ui.glass.LiquidSliderRow
 import com.chocho.studio.ui.glass.LiquidToggleRow
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.platform.LocalContext
+import com.chocho.studio.update.GitHubUpdateChecker
+import com.chocho.studio.update.UpdateCheckState
 import com.chocho.studio.viewmodel.ChoChoViewModel
 import com.chocho.studio.viewmodel.StudioUiState
 import kotlin.math.roundToInt
@@ -957,37 +964,138 @@ fun SettingsPanel(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // 8. Author Info Card
+        // 8. Check for Updates (GitHub Releases)
+        val settingsContext = LocalContext.current
+        val updateSubtitle = when (val u = state.updateState) {
+            is UpdateCheckState.Idle -> "从 GitHub Release 获取最新版本"
+            is UpdateCheckState.Checking -> "正在连接 GitHub 检查更新…"
+            is UpdateCheckState.Available -> "发现新版本 ${u.info.latestTag} · 点击查看并下载"
+            is UpdateCheckState.UpToDate -> "当前已是最新版本 (${u.info.latestTag})"
+            is UpdateCheckState.Error -> u.message
+        }
+        val hasNewUpdate = state.updateState is UpdateCheckState.Available
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(
+                    if (hasNewUpdate) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else cardBg
+                )
+                .border(
+                    1.dp,
+                    if (hasNewUpdate) MaterialTheme.colorScheme.primary.copy(alpha = 0.50f) else cardBorder,
+                    RoundedCornerShape(18.dp)
+                )
+                .clickable { viewModel.checkForUpdates() }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "检查更新",
+                        color = titleColor,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (hasNewUpdate) {
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                                .padding(horizontal = 6.dp, vertical = 1.dp)
+                        ) {
+                            Text(
+                                text = "NEW",
+                                color = Color.White,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = updateSubtitle,
+                    color = if (hasNewUpdate) MaterialTheme.colorScheme.primary else subColor,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            if (state.updateState is UpdateCheckState.Checking) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.2.dp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Icon(
+                    imageVector = if (hasNewUpdate) Icons.Rounded.NewReleases else Icons.Rounded.SystemUpdate,
+                    contentDescription = "检查更新",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+
+        // 9. Author Info Card (links to https://github.com/mzqs233/)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
                 .background(cardBg)
                 .border(1.dp, cardBorder, RoundedCornerShape(18.dp))
+                .clickable {
+                    GitHubUpdateChecker.openUrlSafely(settingsContext, GitHubUpdateChecker.AUTHOR_GITHUB_URL)
+                }
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
-                    text = "ChoCho 气泡工坊 · v2.3.0",
+                    text = "ChoCho 气泡工坊 · v${viewModel.currentVersionName}",
                     color = titleColor,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "作者：mzqs233",
+                    text = "作者：mzqs233 · github.com/mzqs233",
                     color = MaterialTheme.colorScheme.primary,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Icon(
-                imageVector = Icons.Rounded.Verified,
-                contentDescription = "作者认证",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Verified,
+                    contentDescription = "作者认证",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Icon(
+                    imageVector = Icons.Rounded.OpenInNew,
+                    contentDescription = "打开作者 GitHub 主页",
+                    tint = subColor,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
 
         // 9. Poetic signature at the very bottom (tap 10 times to unlock the Starlight Easter Egg!)

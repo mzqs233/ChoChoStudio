@@ -32,6 +32,8 @@ import com.chocho.studio.model.SoundConfig
 import com.chocho.studio.model.StudioTheme
 import com.chocho.studio.model.TextAlignMode
 import com.chocho.studio.model.VoicePreset
+import com.chocho.studio.update.GitHubUpdateChecker
+import com.chocho.studio.update.UpdateCheckState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -71,6 +73,8 @@ data class StudioUiState(
     val showClearConfirm: Boolean = false,
     val showPathPickerDialog: Boolean = false,
     val showEasterEgg: Boolean = false,
+    val updateState: UpdateCheckState = UpdateCheckState.Idle,
+    val showUpdateDialog: Boolean = false,
     val toastMessage: String? = null,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false
@@ -819,6 +823,28 @@ class ChoChoViewModel(application: Application) : AndroidViewModel(application) 
                 showToast("视频编码失败：${e.localizedMessage ?: "未知错误"}")
             }
         }
+    }
+
+
+    val currentVersionName: String
+        get() = try {
+            val app = getApplication<Application>()
+            app.packageManager.getPackageInfo(app.packageName, 0).versionName ?: "2.4.0"
+        } catch (_: Exception) {
+            "2.4.0"
+        }
+
+    fun checkForUpdates() {
+        if (_uiState.value.updateState is UpdateCheckState.Checking) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(updateState = UpdateCheckState.Checking) }
+            val result = GitHubUpdateChecker.checkLatestRelease(currentVersionName)
+            _uiState.update { it.copy(updateState = result, showUpdateDialog = true) }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _uiState.update { it.copy(showUpdateDialog = false) }
     }
 
     override fun onCleared() {

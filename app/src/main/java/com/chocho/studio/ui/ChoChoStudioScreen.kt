@@ -46,6 +46,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Animation
@@ -112,6 +114,8 @@ import com.chocho.studio.ui.panels.CanvasPanel
 import com.chocho.studio.ui.panels.SettingsPanel
 import com.chocho.studio.ui.panels.SoundPanel
 import com.chocho.studio.ui.panels.TextStylePanel
+import com.chocho.studio.update.GitHubUpdateChecker
+import com.chocho.studio.update.UpdateCheckState
 import com.chocho.studio.viewmodel.ChoChoViewModel
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -932,6 +936,229 @@ fun ChoChoStudioScreen(viewModel: ChoChoViewModel, isDark: Boolean) {
                 }
             }
         }
+
+        // LAYER 8B: GitHub Release Update Check Modal
+        if (state.showUpdateDialog) {
+            GlassOverlayBackdrop(onDismiss = { viewModel.dismissUpdateDialog() }) {
+                LiquidGlassSurface(
+                    backdrop = backdrop,
+                    isDark = isDark,
+                    shape = RoundedCornerShape(28.dp),
+                    blurRadius = 26.dp,
+                    refractionHeight = (16f * glassMul).dp,
+                    refractionAmount = (30f * glassMul).dp,
+                    tintColor = if (isDark) Color(0xCC0F172A) else Color(0xE0FFFFFF),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 22.dp)
+                ) {
+                    val primaryText = if (isDark) Color.White else Color(0xFF0F172A)
+                    val subText = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+                    val noteBg = if (isDark) Color.White.copy(alpha = 0.08f) else Color(0x0F0F172A)
+
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        when (val u = state.updateState) {
+                            is UpdateCheckState.Available -> {
+                                val info = u.info
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.NewReleases,
+                                        contentDescription = "发现新版本",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "发现新版本 ${info.latestTag}",
+                                            color = primaryText,
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        Text(
+                                            text = "当前版本 ${info.currentVersion} → 最新 ${info.latestTag}",
+                                            color = subText,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 180.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(noteBg)
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(12.dp)
+                                ) {
+                                    Text(
+                                        text = info.releaseNotes,
+                                        color = primaryText.copy(alpha = 0.90f),
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 19.sp
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    LiquidGlassPillButton(
+                                        backdrop = backdrop,
+                                        isDark = isDark,
+                                        accent = false,
+                                        onClick = {
+                                            GitHubUpdateChecker.openUrlSafely(context, info.releasePageUrl)
+                                            viewModel.dismissUpdateDialog()
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Release 页面", color = primaryText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    LiquidGlassPillButton(
+                                        backdrop = backdrop,
+                                        isDark = isDark,
+                                        accent = true,
+                                        onClick = {
+                                            val dl = info.apkDownloadUrl ?: info.releasePageUrl
+                                            GitHubUpdateChecker.openUrlSafely(context, dl)
+                                            viewModel.dismissUpdateDialog()
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        val sizeTag = GitHubUpdateChecker.formatFileSize(info.apkSizeBytes)
+                                        val btnText = if (info.apkDownloadUrl != null && sizeTag.isNotEmpty()) {
+                                            "下载 ($sizeTag)"
+                                        } else {
+                                            "前往下载"
+                                        }
+                                        Text(btnText, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+
+                            is UpdateCheckState.UpToDate -> {
+                                val info = u.info
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = "已是最新",
+                                        tint = Color(0xFF10B981),
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "当前已是最新版本",
+                                            color = primaryText,
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        Text(
+                                            text = "本地 ${info.currentVersion} · GitHub 最新 ${info.latestTag}",
+                                            color = subText,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    LiquidGlassPillButton(
+                                        backdrop = backdrop,
+                                        isDark = isDark,
+                                        accent = false,
+                                        onClick = {
+                                            GitHubUpdateChecker.openUrlSafely(context, info.releasePageUrl)
+                                            viewModel.dismissUpdateDialog()
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("查看 Release", color = primaryText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    LiquidGlassPillButton(
+                                        backdrop = backdrop,
+                                        isDark = isDark,
+                                        accent = true,
+                                        onClick = { viewModel.dismissUpdateDialog() },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("知道了", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+
+                            is UpdateCheckState.Error -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CloudOff,
+                                        contentDescription = "检查失败",
+                                        tint = Color(0xFFF59E0B),
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                    Text(
+                                        text = "检查更新未完成",
+                                        color = primaryText,
+                                        fontSize = 16.5.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                                Text(
+                                    text = u.message,
+                                    color = subText,
+                                    fontSize = 13.sp,
+                                    lineHeight = 19.sp
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    LiquidGlassPillButton(
+                                        backdrop = backdrop,
+                                        isDark = isDark,
+                                        accent = false,
+                                        onClick = {
+                                            GitHubUpdateChecker.openUrlSafely(context, u.fallbackUrl)
+                                            viewModel.dismissUpdateDialog()
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("打开 Releases", color = primaryText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    LiquidGlassPillButton(
+                                        backdrop = backdrop,
+                                        isDark = isDark,
+                                        accent = true,
+                                        onClick = { viewModel.checkForUpdates() },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("重试", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+
+                            else -> {
+                                viewModel.dismissUpdateDialog()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     }
 }
 
